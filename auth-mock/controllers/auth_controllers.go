@@ -16,7 +16,7 @@ type AuthenticateResponse struct {
 	Message      string `json:"message,omitempty"`
 	AccessToken  string `json:"access_token,omitempty"`
 	TokenType    string `json:"token_type,omitempty"`
-	ExpiresIn    int64  `json:"expires_in,omitempty"`
+	ExpiresIn    int64  `json:"expire_in,omitempty"`
 	RefreshToken string `json:"refresh_token,omitempty"`
 	IDToken      string `json:"id_token,omitempty"`
 }

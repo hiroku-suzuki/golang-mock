@@ -42,3 +42,26 @@ func (r *MemoryUserRepository) FindByID(ctx context.Context, id string) (*models
 	}
 	return &u, nil
 }
+
+// アクセストークン用のインメモリストア（mapオブジェクトで代用）
+
+var mockAccessTokens = map[string]models.AccessToken{}
+
+type MemoryAccessTokenRepository struct{}
+
+func NewMemoryAccessTokenRepository() *MemoryAccessTokenRepository {
+	return &MemoryAccessTokenRepository{}
+}
+
+func (r *MemoryAccessTokenRepository) Save(ctx context.Context, t *models.AccessToken) error {
+	mockAccessTokens[t.Value] = *t
+	return nil
+}
+
+func (r *MemoryAccessTokenRepository) Find(ctx context.Context, tokenValue string) (*models.AccessToken, error) {
+	t, ok := mockAccessTokens[tokenValue]
+	if !ok {
+		return nil, ErrNotFound
+	}
+	return &t, nil
+}

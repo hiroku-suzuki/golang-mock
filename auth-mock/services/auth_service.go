@@ -15,16 +15,22 @@ import (
 type AuthService struct {
 	userRepo   repositories.UserRepository
 	clientRepo repositories.ClientRepository
+	tokenRepo  repositories.AccessTokenRepository
 }
 
-func NewAuthService(userRepo repositories.UserRepository, clientRepo repositories.ClientRepository) *AuthService {
+func NewAuthService(
+	userRepo repositories.UserRepository,
+	clientRepo repositories.ClientRepository,
+	tokenRepo repositories.AccessTokenRepository,
+) *AuthService {
 	return &AuthService{
 		userRepo:   userRepo,
 		clientRepo: clientRepo,
+		tokenRepo:  tokenRepo,
 	}
 }
 
-// Authorization: Basic base64(client_id:client_secret)
+// RP Client IDとClient Secretをbase64デコードして取り出す
 
 func parseBasicAuth(authHeader string) (clientID, clientSecret string, err error) {
 	if authHeader == "" {
@@ -58,6 +64,7 @@ func (s *AuthService) Authenticate(ctx context.Context, authHeader string, req m
 		return nil, apperrors.New(apperrors.ErrorInvalidClient, "client authentication failed")
 	}
 
+	// ClientIDがデータベースにあるか確認
 	client, err := s.clientRepo.FindByID(ctx, clientID)
 	if err != nil {
 		if errors.Is(err, repositories.ErrNotFound) {
@@ -66,6 +73,7 @@ func (s *AuthService) Authenticate(ctx context.Context, authHeader string, req m
 		return nil, apperrors.New(apperrors.ErrorServerError, "failed to load client")
 	}
 
+	// Client Secretがデータベースにあるか確認
 	if client.Secret != clientSecret {
 		return nil, apperrors.New(apperrors.ErrorInvalidClient, "invalid client secret")
 	}
@@ -100,7 +108,7 @@ func (s *AuthService) Authenticate(ctx context.Context, authHeader string, req m
 		return nil, apperrors.New(apperrors.ErrorInvalidGrant, "invalid user_id or password")
 	}
 
-	// 4. トークン生成
+	// 4. アクセストークン、IDトークン生成
 	accessToken, err := generateRandomToken(32)
 	if err != nil {
 		return nil, apperrors.New(apperrors.ErrorServerError, "failed to generate access token")
@@ -116,6 +124,20 @@ func (s *AuthService) Authenticate(ctx context.Context, authHeader string, req m
 		return nil, apperrors.New(apperrors.ErrorServerError, "failed to generate id token")
 	}
 
+	// 5. アクセストークン保存（/auth/token/verifyで検証のために使用）
+	if s.tokenRepo != nil {
+		t := &models.AccessToken{
+			Value:     accessToken,
+			UserID:    user.ID,
+			ClientID:  client.ID,
+			Scope:     req.Scope,
+			ExpiresAt: time.Now().Add(time.Hour),
+		}
+		if err := s.tokenRepo.Save(ctx, t); err != nil {
+			return nil, apperrors.New(apperrors.ErrorServerError, "failed to store access token")
+		}
+	}
+
 	return &models.AuthenticateResult{
 		Code:         "success",
 		AccessToken:  accessToken,
@@ -124,4 +146,49 @@ func (s *AuthService) Authenticate(ctx context.Context, authHeader string, req m
 		RefreshToken: refreshToken,
 		IDToken:      idToken,
 	}, nil
+}
+
+// アクセストークン検証
+func (s *AuthService) VerifyAccessToken(ctx context.Context, authHeader string, req models.TokenVerifyRequest) (*models.TokenVerifyResult, error) {
+	/*
+		ToDo:
+			1. 受け取ったauthHeaderからRP認証する
+			2. reqからアクセストークンを取り出して検証する
+	*/
+
+	/*
+		1. AuthorizationヘッダからClientID、Client Secretを取り出す
+		  それらに該当するものがあるかをデータベースに確認する（RP認証）
+	*/
+	clientID, clientSecret, err := parseBasicAuth(authHeader)
+	if err != nil {
+		return nil, apperrors.New(apperrors.ErrorInvalidClient, "client(RP) authentication failed.")
+	}
+
+	client, err := s.clientRepo.FindByID(ctx, clientID)
+	if err != nil {
+		return nil, apperrors.New(apperrors.ErrorInvalidClient, "client not found.")
+	}
+
+	if client.Secret != clientSecret {
+		return nil, apperrors.New(apperrors.ErrorInvalidClient, "invalid client secret.")
+	}
+
+	switch {
+	case req.AccessToken == "" || req.ClientID == "":
+		return nil, apperrors.New(apperrors.ErrorInvalidRequest, "access_token and client_id are required")
+
+	case req.Scope != "" && !strings.Contains(req.Scope, "openid"):
+		return nil, apperrors.New(apperrors.ErrorInvalidRequest, "scope must contain 'openid' when specified")
+
+	case req.AuthorizationInfo != "" && req.AuthorizationInfo != "user_id":
+		return nil, apperrors.New(apperrors.ErrorInvalidRequest, "authorization_info must be 'user_id' or empty")
+	}
+
+	/*
+		2. アクセストークンが登録されているものかを確認する
+	*/
+
+	result := &models.TokenVerifyResult{}
+	return result, nil
 }

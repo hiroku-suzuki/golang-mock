@@ -18,3 +18,11 @@ type ClientRepository interface {
 type UserRepository interface {
 	FindByID(ctx context.Context, id string) (*models.User, error)
 }
+
+// アクセストークンの保存・取得インターフェース
+// Authenticate 成功時に Save し、/auth/token/verify で Find する。
+
+type AccessTokenRepository interface {
+	Save(ctx context.Context, t *models.AccessToken) error
+	Find(ctx context.Context, tokenValue string) (*models.AccessToken, error)
+}
