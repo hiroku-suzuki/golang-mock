@@ -21,6 +21,11 @@ type AuthenticateResponse struct {
 	IDToken      string `json:"id_token,omitempty"`
 }
 
+type TokenVerifyResponse struct {
+	AuthResult string `json:"auth_result"`
+	UserID     string `json:"user_id,omitempty"`
+}
+
 type AuthController struct {
 	service *services.AuthService
 }
@@ -102,5 +107,63 @@ func (c *AuthController) Authenticate(w http.ResponseWriter, r *http.Request) {
 		ExpiresIn:    result.ExpiresIn,
 		RefreshToken: result.RefreshToken,
 		IDToken:      result.IDToken,
+	})
+}
+
+func (c *AuthController) TokenVerify(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		w.Header().Set("Allow", http.MethodPost)
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{
+			"code":    "method_not_allowed",
+			"message": "only POST is allowed",
+		})
+		return
+	}
+
+	var req models.TokenVerifyRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{
+			"code":    string(apperrors.ErrorInvalidRequest),
+			"message": "invalid json format",
+		})
+		return
+	}
+
+	authHeader := r.Header.Get("Authorization")
+
+	result, err := c.service.VerifyAccessToken(r.Context(), authHeader, req)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			switch appErr.Code {
+			case apperrors.ErrorInvalidClient:
+				writeJSON(w, http.StatusUnauthorized, map[string]string{
+					"code":    string(appErr.Code),
+					"message": appErr.Message,
+				})
+			case apperrors.ErrorInvalidRequest:
+				writeJSON(w, http.StatusBadRequest, map[string]string{
+					"code":    string(appErr.Code),
+					"message": appErr.Message,
+				})
+			default:
+				writeJSON(w, http.StatusInternalServerError, map[string]string{
+					"code":    string(appErr.Code),
+					"message": appErr.Message,
+				})
+			}
+			return
+		}
+
+		writeJSON(w, http.StatusInternalServerError, map[string]string{
+			"code":    string(apperrors.ErrorServerError),
+			"message": "internal server error",
+		})
+		return
+	}
+
+	// 検証結果は HTTP 200 で返す
+	writeJSON(w, http.StatusOK, TokenVerifyResponse{
+		AuthResult: result.AuthResult,
+		UserID:     result.UserID,
 	})
 }

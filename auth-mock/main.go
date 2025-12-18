@@ -13,9 +13,10 @@ func main() {
 	// repositories層の初期化
 	userRepo := repositories.NewMemoryUserRepository()
 	clientRepo := repositories.NewMemoryClientRepository()
+	tokenRepo := repositories.NewMemoryAccessTokenRepository()
 
 	// services層の初期化
-	authService := services.NewAuthService(userRepo, clientRepo) // 依存性を注入
+	authService := services.NewAuthService(userRepo, clientRepo, tokenRepo) // 依存性を注入
 
 	// controllers層の初期化
 	authController := controllers.NewAuthController(authService) // 依存性を注入
@@ -23,6 +24,7 @@ func main() {
 	// ルーティング
 	mux := http.NewServeMux()                                         // ルーターの作成
 	mux.HandleFunc("/auth/authenticate", authController.Authenticate) // ルート登録
+	mux.HandleFunc("/auth/token/verify", authController.TokenVerify)
 
 	addr := ":8080"
 	log.Printf("auth-mock server starting on %s", addr)
