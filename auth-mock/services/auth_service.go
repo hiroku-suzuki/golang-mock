@@ -188,7 +188,46 @@ func (s *AuthService) VerifyAccessToken(ctx context.Context, authHeader string, 
 	/*
 		2. アクセストークンが登録されているものかを確認する
 	*/
+	token, err := s.tokenRepo.Find(ctx, req.AccessToken)
+	if err != nil {
+		if errors.Is(err, repositories.ErrNotFound) {
+			// 存在しないトークン
+			return &models.TokenVerifyResult{AuthResult: "INVALID_TOKEN"}, nil
+		}
+		return nil, apperrors.New(apperrors.ErrorServerError, "failed to load access token")
+	}
 
-	result := &models.TokenVerifyResult{}
+	// 3. 期限切れチェック
+	if time.Now().After(token.ExpiresAt) {
+		return &models.TokenVerifyResult{AuthResult: "EXPIRED"}, nil
+	}
+
+	// 4. 発行先クライアントの一致チェック
+	if req.ClientID != token.ClientID {
+		return &models.TokenVerifyResult{AuthResult: "CLIENT_MISMATCH"}, nil
+	}
+
+	// 5. トークン所有者の存在チェック
+	user, err := s.userRepo.FindByID(ctx, token.UserID)
+	if err != nil {
+		if errors.Is(err, repositories.ErrNotFound) {
+			return &models.TokenVerifyResult{AuthResult: "OWNER_DISAPPEARED"}, nil
+		}
+		return nil, apperrors.New(apperrors.ErrorServerError, "failed to load user for token owner")
+	}
+
+	// 6. スコープ検証（トークン側の scope に openid が含まれているか）
+	if req.Scope != "" {
+		if !strings.Contains(token.Scope, "openid") {
+			return &models.TokenVerifyResult{AuthResult: "INVALID_SCOPE"}, nil
+		}
+	}
+
+	// 7. 正常系
+	result := &models.TokenVerifyResult{AuthResult: "OK"}
+	if req.AuthorizationInfo == "user_id" {
+		result.UserID = user.ID
+	}
+
 	return result, nil
 }
