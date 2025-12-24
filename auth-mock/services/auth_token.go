@@ -50,8 +50,8 @@ func generateIDToken(user *models.User, client *models.Client, ttl time.Duration
 		Name:     user.Name,
 		KaiNo:    user.KaiNo,
 		Email:    user.Email,
-		Role:     "1",
-		Validity: "01",
+		Role:     "1",  // 管理者 1
+		Validity: "01", // 有効 01
 		RegisteredClaims: jwt.RegisteredClaims{
 			// Audience:  []string{client.ID},
 			ExpiresAt: jwt.NewNumericDate(now.Add(ttl)),
