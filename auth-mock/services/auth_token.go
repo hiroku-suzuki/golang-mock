@@ -29,12 +29,13 @@ func generateRandomToken(length int) (string, error) {
 // IDトークン用クレーム
 
 type IDTokenClaims struct {
+	Aud      string `json:"aud"`
 	Sub      string `json:"sub"`
 	Name     string `json:"name"`
 	KaiNo    string `json:"kaiNo"`
 	Email    string `json:"email"`
 	Role     string `json:"role"`
-	Validity bool   `json:"validity"`
+	Validity string `json:"validity"`
 	jwt.RegisteredClaims
 }
 
@@ -44,14 +45,15 @@ func generateIDToken(user *models.User, client *models.Client, ttl time.Duration
 	now := time.Now()
 
 	claims := IDTokenClaims{
+		Aud:      client.ID,
 		Sub:      user.ID,
 		Name:     user.Name,
 		KaiNo:    user.KaiNo,
 		Email:    user.Email,
-		Role:     user.Role,
-		Validity: user.Validity,
+		Role:     "1",
+		Validity: "01",
 		RegisteredClaims: jwt.RegisteredClaims{
-			Audience:  []string{client.ID},
+			// Audience:  []string{client.ID},
 			ExpiresAt: jwt.NewNumericDate(now.Add(ttl)),
 			IssuedAt:  jwt.NewNumericDate(now),
 			Issuer:    "auth-mock-server",

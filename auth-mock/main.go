@@ -22,9 +22,11 @@ func main() {
 	authController := controllers.NewAuthController(authService) // 依存性を注入
 
 	// ルーティング
-	mux := http.NewServeMux()                                         // ルーターの作成
-	mux.HandleFunc("/auth/authenticate", authController.Authenticate) // ルート登録
-	mux.HandleFunc("/auth/token/verify", authController.TokenVerify)
+	mux := http.NewServeMux() // ルーターの作成
+	// mux.HandleFunc("/auth/authenticate", authController.Authenticate) // ルート登録
+	mux.HandleFunc("/authapi/auth/authenticate", authController.Authenticate)
+	// mux.HandleFunc("/auth/token/verify", authController.TokenVerify)
+	mux.HandleFunc("/authapi//auth/token/verify", authController.TokenVerify)
 
 	addr := ":8080"
 	log.Printf("auth-mock server starting on %s", addr)

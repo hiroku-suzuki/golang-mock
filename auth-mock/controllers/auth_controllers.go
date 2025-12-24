@@ -22,7 +22,7 @@ type AuthenticateResponse struct {
 }
 
 type TokenVerifyResponse struct {
-	AuthResult string `json:"auth_result"`
+	AuthResult string `json:"result"`
 	UserID     string `json:"user_id,omitempty"`
 }
 
