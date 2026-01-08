@@ -15,11 +15,11 @@ var mockClients = map[string]models.Client{
 
 // ユーザ認証に使うユーザIDとパスワード、その他ユーザ情報のセット
 var mockUsers = map[string]models.User{
-	"user01": {
-		ID:       "user01",
+	"000000000001": {
+		ID:       "000000000001",
 		Password: "password123",
 		Name:     "山田 太郎",
-		KaiNo:    "KAI0001",
+		KaiNo:    "00010001",
 		Email:    "taro.yamada@example.com",
 		Role:     "member",
 		Validity: true,
