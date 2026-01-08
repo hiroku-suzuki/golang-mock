@@ -3,13 +3,21 @@
 ### 実フォルダ構成
 
 ```text
-auth-mock/
+auth-mock/ # 認証APIモックサーバ
   ├── main.go
   ├── apperrors/
   ├── controllers/
   ├── services/
   ├── repositories/
   └── models/
+
+kaiin-mock/ # 会員APIモックサーバ
+  ├── main.go
+  ├── controllers/
+  ├── services/
+  ├── repositories/
+  └── models/
+
 ```
 
 ### 各ディレクトリの役割
