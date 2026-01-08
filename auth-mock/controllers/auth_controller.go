@@ -1,8 +1,9 @@
 package controllers
 
 import (
-	"encoding/json"
 	"net/http"
+
+	"github.com/gin-gonic/gin"
 
 	"auth-mock/apperrors"
 	"auth-mock/models"
@@ -29,56 +30,47 @@ func NewAuthController(svc *services.AuthService) *AuthController {
 	return &AuthController{service: svc}
 }
 
-func writeJSON(w http.ResponseWriter, status int, v any) {
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(v)
-}
+// Gin 用 /authapi/auth/authenticate ハンドラ
+func (c *AuthController) Authenticate(ctx *gin.Context) {
+	// Gin ではメソッドごとにルーティングしているので、
+	// 基本的にここに来る時点で POST であることが担保されています。
 
-// /auth/authenticate ハンドラ
-
-func (c *AuthController) Authenticate(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		w.Header().Set("Allow", http.MethodPost)
-		writeJSON(w, http.StatusMethodNotAllowed, AuthenticateResponse{
-			Code:    "method_not_allowed",
-			Message: "only POST is allowed",
-		})
-		return
-	}
-
+	// 1. JSON ボディを構造体にバインド
 	var req models.AuthenticateRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, AuthenticateResponse{
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		ctx.JSON(http.StatusBadRequest, AuthenticateResponse{
 			Code:    string(apperrors.ErrorInvalidRequest),
 			Message: "invalid json format",
 		})
 		return
 	}
 
-	authHeader := r.Header.Get("Authorization")
+	// 2. Authorization ヘッダ取得（Basic 認証用）
+	authHeader := ctx.GetHeader("Authorization")
 
-	result, err := c.service.Authenticate(r.Context(), authHeader, req)
+	// 3. サービス層に認証処理を委譲
+	result, err := c.service.Authenticate(ctx.Request.Context(), authHeader, req)
 	if err != nil {
+		// アプリケーションエラーの場合はコードによって HTTP ステータスを分岐
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			switch appErr.Code {
 			case apperrors.ErrorInvalidClient:
-				writeJSON(w, http.StatusUnauthorized, AuthenticateResponse{
+				ctx.JSON(http.StatusUnauthorized, AuthenticateResponse{
 					Code:    string(appErr.Code),
 					Message: appErr.Message,
 				})
 			case apperrors.ErrorInvalidRequest:
-				writeJSON(w, http.StatusBadRequest, AuthenticateResponse{
+				ctx.JSON(http.StatusBadRequest, AuthenticateResponse{
 					Code:    string(appErr.Code),
 					Message: appErr.Message,
 				})
 			case apperrors.ErrorInvalidGrant:
-				writeJSON(w, http.StatusUnauthorized, AuthenticateResponse{
+				ctx.JSON(http.StatusUnauthorized, AuthenticateResponse{
 					Code:    string(appErr.Code),
 					Message: appErr.Message,
 				})
 			default:
-				writeJSON(w, http.StatusInternalServerError, AuthenticateResponse{
+				ctx.JSON(http.StatusInternalServerError, AuthenticateResponse{
 					Code:    string(appErr.Code),
 					Message: appErr.Message,
 				})
@@ -87,15 +79,15 @@ func (c *AuthController) Authenticate(w http.ResponseWriter, r *http.Request) {
 		}
 
 		// 想定外エラー
-		writeJSON(w, http.StatusInternalServerError, AuthenticateResponse{
+		ctx.JSON(http.StatusInternalServerError, AuthenticateResponse{
 			Code:    string(apperrors.ErrorServerError),
 			Message: "internal server error",
 		})
 		return
 	}
 
-	// 成功
-	writeJSON(w, http.StatusOK, AuthenticateResponse{
+	// 4. 成功レスポンス
+	ctx.JSON(http.StatusOK, AuthenticateResponse{
 		Code:         result.Code,
 		AccessToken:  result.AccessToken,
 		TokenType:    result.TokenType,

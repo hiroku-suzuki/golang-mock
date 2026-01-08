@@ -2,7 +2,8 @@ package main
 
 import (
 	"log"
-	"net/http"
+
+	"github.com/gin-gonic/gin"
 
 	"auth-mock/controllers"
 	"auth-mock/repositories"
@@ -20,14 +21,16 @@ func main() {
 	// controllers 層
 	authController := controllers.NewAuthController(authService)
 
-	// ルーティング
-	mux := http.NewServeMux()
-	mux.HandleFunc("/auth/authenticate", authController.Authenticate)
+	// Gin ルータ生成
+	r := gin.Default()
+
+	// ★ ここで /authapi/auth/authenticate を Gin ハンドラとして登録
+	r.POST("/authapi/auth/authenticate", authController.Authenticate)
 
 	addr := ":8080"
-	log.Printf("auth-mock server starting on %s", addr)
+	log.Printf("auth-mock Gin server starting on %s", addr)
 
-	if err := http.ListenAndServe(addr, mux); err != nil {
+	if err := r.Run(addr); err != nil { // Gin が ListenAndServe まで面倒を見てくれる
 		log.Fatalf("server failed: %v", err)
 	}
 }

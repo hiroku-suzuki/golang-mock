@@ -19,7 +19,7 @@ var mockUsers = map[string]models.User{
 		ID:       "000000000001",
 		Password: "password123",
 		Name:     "AQ 太郎",
-		KaiNo:    "00010001",
+		KaiNo:    "00000001",
 		Email:    "hiroku.suzuki@asia-quest.jp",
 		Role:     "member",
 		Validity: true,
