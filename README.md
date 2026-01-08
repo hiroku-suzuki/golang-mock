@@ -10,14 +10,6 @@ auth-mock/ # 認証APIモックサーバ
   ├── services/
   ├── repositories/
   └── models/
-
-kaiin-mock/ # 会員APIモックサーバ
-  ├── main.go
-  ├── controllers/
-  ├── services/
-  ├── repositories/
-  └── models/
-
 ```
 
 ### 各ディレクトリの役割
