@@ -30,7 +30,7 @@ func main() {
 		api.GET("/Kaiin/:kaiinNo", kaiinCtrl.GetKaiin)
 	}
 
-	addr := ":8080" // 0.0.0.0:8080
+	addr := ":8080"
 	log.Printf("kaiin-mock server starting on %s", addr)
 
 	if err := r.Run(addr); err != nil {
