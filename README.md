@@ -1,6 +1,32 @@
-# golang-mock
-## auth-mock
-### 実フォルダ構成
+# 認証APIモックサーバ（Gin版）
+
+## 概要
+
+このプロジェクトは、**認証APIのモックサーバ**を Go + Gin で実装したものです。  
+会員サイト（RP）から呼び出される想定で、以下の機能を提供します。
+
+- RP（クライアント）認証（Basic 認証）
+- ユーザの ID / パスワード認証
+- アクセストークン / リフレッシュトークン / IDトークン の発行
+
+現在は、以下の **1つのエンドポイント**のみ Gin で実装しています。
+
+- `POST /authapi/auth/authenticate`
+
+将来的に `/auth/token/verify` など他の認証系 API を追加していく前提のモックです。
+
+---
+
+## 使用技術
+
+- Go 1.21+（想定）
+- [Gin Web Framework](https://github.com/gin-gonic/gin)
+- JWT ライブラリ（`github.com/golang-jwt/jwt/v5` を想定）
+- シンプルなインメモリ実装（DB は使わず `map` でモック）
+
+---
+
+## ディレクトリ構成
 
 ```text
 auth-mock/ # 認証APIモックサーバ
@@ -10,6 +36,14 @@ auth-mock/ # 認証APIモックサーバ
   ├── services/
   ├── repositories/
   └── models/
+
+kaiin-mock/ # 会員APIモックサーバ
+  ├── main.go
+  ├── controllers/
+  ├── services/
+  ├── repositories/
+  └── models/
+
 ```
 
 ### 各ディレクトリの役割
