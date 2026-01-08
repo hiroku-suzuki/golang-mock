@@ -8,7 +8,7 @@ import (
 
 	jwt "github.com/golang-jwt/jwt/v5"
 
-	"example.com/auth-mock/models"
+	"auth-mock/models"
 )
 
 // ランダム英数字っぽいトークン生成

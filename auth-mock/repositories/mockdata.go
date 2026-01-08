@@ -1,6 +1,6 @@
 package repositories
 
-import "example.com/auth-mock/models"
+import "auth-mock/models"
 
 // あくまでモック用データであり、RDBではなくmapオブジェクトで代用する
 
