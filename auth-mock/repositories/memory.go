@@ -15,7 +15,7 @@ func NewMemoryClientRepository() *MemoryClientRepository {
 }
 
 func (r *MemoryClientRepository) FindByID(ctx context.Context, id string) (*models.Client, error) {
-	c, ok := mockClients[id]
+	c, ok := mockdata.mockClients[id]
 	if !ok {
 		return nil, ErrNotFound
 	}
