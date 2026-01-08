@@ -61,3 +61,4 @@ kaiin-mock/ # 会員APIモックサーバ
 
 - アプリケーション共通のエラーコード・エラー型を定義する層。
 - `services` 層はここで定義したエラーを返し、`controllers` 層がそれを見て HTTP ステータス（400 / 401 / 500 など）を決定する。
+# golang-kaiinnapi
