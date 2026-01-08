@@ -13,15 +13,21 @@ import (
 func main() {
 	r := gin.Default()
 
-	// DI（手動）
+	// api/AtbbKeiyaku/:kaiinNo
 	repo := repositories.NewInMemoryAtbbKeiyakuRepository()
 	svc := services.NewAtbbKeiyakuService(repo)
 	ctrl := controllers.NewAtbbKeiyakuController(svc)
+
+	// api/Kaiin/:kaiinNo
+	kaiinRepo := repositories.NewInMemoryKaiinRepository()
+	kaiinSvc := services.NewKaiinService(kaiinRepo)
+	kaiinCtrl := controllers.NewKaiinController(kaiinSvc)
 
 	// ルーティング
 	api := r.Group("/api")
 	{
 		api.GET("/AtbbKeiyaku/:kaiinNo", ctrl.GetAtbbKeiyaku)
+		api.GET("/Kaiin/:kaiinNo", kaiinCtrl.GetKaiin)
 	}
 
 	addr := ":8080" // 0.0.0.0:8080
