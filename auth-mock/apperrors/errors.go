@@ -7,6 +7,7 @@ const (
 	ErrorInvalidRequest ErrorCode = "invalid_request"
 	ErrorInvalidGrant   ErrorCode = "invalid_grant"
 	ErrorServerError    ErrorCode = "server_error"
+	ErrorNotFound       ErrorCode = "not_found"
 )
 
 type AppError struct {

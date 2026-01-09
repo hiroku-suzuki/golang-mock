@@ -14,18 +14,22 @@ func main() {
 	// repositories 層
 	userRepo := repositories.NewMemoryUserRepository()
 	clientRepo := repositories.NewMemoryClientRepository()
+	accountRepo := repositories.NewMemoryAccountRepository()
 
 	// services 層
 	authService := services.NewAuthService(userRepo, clientRepo)
+	accountService := services.NewAccountService(clientRepo, accountRepo)
 
 	// controllers 層
 	authController := controllers.NewAuthController(authService)
+	accountController := controllers.NewAccountController(accountService)
 
 	// Gin ルータ生成
 	r := gin.Default()
 
-	// ★ ここで /authapi/auth/authenticate を Gin ハンドラとして登録
+	// ハンドラとして登録
 	r.POST("/authapi/auth/authenticate", authController.Authenticate)
+	r.GET("/authapi/account/:id", accountController.GetByID)
 
 	addr := ":8080"
 	log.Printf("auth-mock Gin server starting on %s", addr)

@@ -25,3 +25,19 @@ var mockUsers = map[string]models.User{
 		Validity: true,
 	},
 }
+
+// モック用アカウントデータ
+var mockAccounts = map[string]models.Account{
+	"000000000001": {
+		UserID:            "000000000001",
+		KaiinNo:           "00010001",
+		UserName:          "AQ 太郎",
+		UserNameKana:      "エーキュータロウ",
+		MailAddress:       "user01@example.com",
+		KeitaiMailAddress: "user01-mobile@example.com",
+		Role:              "2",  // 一般
+		Validity:          "01", // 有効
+		VersionNo:         1,
+		// LastPasswordUpdateTS, DeleteTimestamp は空ならレスポンスから省略される
+	},
+}

@@ -6,8 +6,9 @@ import (
 	"auth-mock/models"
 )
 
-// クライアント用インメモリ実装
+// ----------/authapi/auth/authenticate----------
 
+// クライアント用インメモリ実装
 type MemoryClientRepository struct{}
 
 func NewMemoryClientRepository() *MemoryClientRepository {
@@ -36,4 +37,19 @@ func (r *MemoryUserRepository) FindByID(ctx context.Context, id string) (*models
 		return nil, ErrNotFound
 	}
 	return &u, nil
+}
+
+// ----------/authapi/account/:id----------
+type MemoryAccountRepository struct{}
+
+func NewMemoryAccountRepository() AccountRepository {
+	return &MemoryAccountRepository{}
+}
+
+func (r *MemoryAccountRepository) FindByID(ctx context.Context, id string) (*models.Account, error) {
+	if acc, ok := mockAccounts[id]; ok {
+		// 値コピーなのでポインタで返す
+		return &acc, nil
+	}
+	return nil, ErrNotFound
 }
