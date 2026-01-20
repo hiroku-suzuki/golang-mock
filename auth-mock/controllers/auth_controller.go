@@ -22,6 +22,11 @@ type AuthenticateResponse struct {
 	IDToken      string `json:"id_token,omitempty"`
 }
 
+type TokenVerifyResponse struct {
+	AuthResult string `json:"auth_result"`
+	UserID     string `json:"user_id,omitempty"`
+}
+
 type AuthController struct {
 	service *services.AuthService
 }
@@ -94,5 +99,50 @@ func (c *AuthController) Authenticate(ctx *gin.Context) {
 		ExpiresIn:    result.ExpiresIn,
 		RefreshToken: result.RefreshToken,
 		IDToken:      result.IDToken,
+	})
+}
+
+// POST /auth/token/verify
+func (c *AuthController) TokenVerify(ctx *gin.Context) {
+	var req models.TokenVerifyRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		ctx.JSON(http.StatusBadRequest, TokenVerifyResponse{
+			AuthResult: string(apperrors.ErrorInvalidRequest),
+		})
+		return
+	}
+
+	authHeader := ctx.GetHeader("Authorization")
+
+	result, err := c.service.VerifyToken(ctx.Request.Context(), authHeader, req)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			switch appErr.Code {
+			case apperrors.ErrorInvalidClient:
+				ctx.JSON(http.StatusUnauthorized, TokenVerifyResponse{
+					AuthResult: string(appErr.Code),
+				})
+			case apperrors.ErrorInvalidRequest:
+				ctx.JSON(http.StatusBadRequest, TokenVerifyResponse{
+					AuthResult: string(appErr.Code),
+				})
+			default:
+				ctx.JSON(http.StatusInternalServerError, TokenVerifyResponse{
+					AuthResult: string(appErr.Code),
+				})
+			}
+			return
+		}
+
+		ctx.JSON(http.StatusInternalServerError, TokenVerifyResponse{
+			AuthResult: string(apperrors.ErrorServerError),
+		})
+		return
+	}
+
+	// 検証結果は HTTP 200 + auth_result で返す
+	ctx.JSON(http.StatusOK, TokenVerifyResponse{
+		AuthResult: result.AuthResult,
+		UserID:     result.UserID, // "OK" で authorization_info = "user_id" の時だけセットされている想定
 	})
 }

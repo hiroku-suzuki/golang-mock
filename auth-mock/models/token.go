@@ -1,0 +1,26 @@
+package models
+
+import "time"
+
+// 保存用アクセストークン
+type AccessToken struct {
+	Value    string    // アクセストークン値
+	ClientID string    // 発行クライアントID
+	UserID   string    // ユーザID
+	Scope    string    // "openid profile email" のようなスペース区切り
+	Expires  time.Time // 有効期限
+}
+
+// /auth/token/verify のリクエスト
+type TokenVerifyRequest struct {
+	AccessToken       string `json:"access_token"`
+	ClientID          string `json:"client_id"`
+	Scope             string `json:"scope,omitempty"`
+	AuthorizationInfo string `json:"authorization_info,omitempty"`
+}
+
+// /auth/token/verify のサービス層返却値
+type TokenVerifyResult struct {
+	AuthResult string // "OK", "INVALID_TOKEN", ...
+	UserID     string // authorization_info = "user_id" のときだけセット
+}
