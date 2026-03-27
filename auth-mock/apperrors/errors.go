@@ -3,11 +3,14 @@ package apperrors
 type ErrorCode string
 
 const (
-	ErrorInvalidClient  ErrorCode = "invalid_client"
-	ErrorInvalidRequest ErrorCode = "invalid_request"
-	ErrorInvalidGrant   ErrorCode = "invalid_grant"
-	ErrorServerError    ErrorCode = "server_error"
-	ErrorNotFound       ErrorCode = "not_found"
+	ErrorInvalidClient       ErrorCode = "invalid_client"
+	ErrorInvalidRequest      ErrorCode = "invalid_request"
+	ErrorInvalidGrant        ErrorCode = "invalid_grant"
+	ErrorServerError         ErrorCode = "server_error"
+	ErrorNotFound            ErrorCode = "not_found"
+	ErrorAccessDenied        ErrorCode = "access_denied"
+	ErrorIncorrectCredential ErrorCode = "incorrect_credential"
+	ErrorCredentialExpired   ErrorCode = "credential_expired"
 )
 
 type AppError struct {

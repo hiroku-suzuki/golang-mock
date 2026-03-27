@@ -16,14 +16,17 @@ func main() {
 	clientRepo := repositories.NewMemoryClientRepository()
 	accountRepo := repositories.NewMemoryAccountRepository()
 	tokenRepo := repositories.NewMemoryAccessTokenRepository()
+	ottRepo := repositories.NewMemoryOneTimeTokenRepository()
 
 	// services 層
 	authService := services.NewAuthService(userRepo, clientRepo, tokenRepo)
 	accountService := services.NewAccountService(clientRepo, accountRepo)
+	ottService := services.NewOneTimeTokenService(clientRepo, userRepo, tokenRepo, ottRepo)
 
 	// controllers 層
 	authController := controllers.NewAuthController(authService)
 	accountController := controllers.NewAccountController(accountService)
+	ottController := controllers.NewOneTimeTokenController(ottService)
 
 	// Gin ルータ生成
 	r := gin.Default()
@@ -32,6 +35,8 @@ func main() {
 	r.POST("/authapi/auth/authenticate", authController.Authenticate)
 	r.GET("/authapi/account/:id", accountController.GetByID)
 	r.POST("/authapi/auth/token/verify", authController.TokenVerify)
+	r.POST("/authapi/auth/onetimetoken/issue", ottController.Issue)
+	r.POST("/authapi/auth/onetimetoken/authenticate", ottController.Authenticate)
 
 	addr := ":8080"
 	log.Printf("auth-mock Gin server starting on %s", addr)
