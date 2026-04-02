@@ -36,7 +36,7 @@ func main() {
 	addr := ":8080"
 	log.Printf("auth-mock Gin server starting on %s", addr)
 
-	if err := r.Run(addr); err != nil { // Gin が ListenAndServe まで面倒を見てくれる
+	if err := r.Run(addr); err != nil {
 		log.Fatalf("server failed: %v", err)
 	}
 }
