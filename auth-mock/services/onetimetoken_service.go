@@ -90,6 +90,9 @@ func (s *OneTimeTokenService) Issue(ctx context.Context, authHeader string, req 
 	if req.ClientID == "" || req.ForwardClientID == "" {
 		return nil, apperrors.New(apperrors.ErrorInvalidRequest, "client_id and forward_client_id are required")
 	}
+	if req.Scope == "" {
+		req.Scope = "openid"
+	}
 	if req.Scope != "openid" {
 		return nil, apperrors.New(apperrors.ErrorInvalidRequest, "scope must be 'openid'")
 	}
