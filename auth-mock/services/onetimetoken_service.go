@@ -19,6 +19,7 @@ type OneTimeTokenService struct {
 	userRepo     repositories.UserRepository
 	tokenRepo    repositories.AccessTokenRepository
 	ottRepo      repositories.OneTimeTokenRepository
+	refreshRepo  repositories.RefreshTokenRepository
 }
 
 func NewOneTimeTokenService(
@@ -26,12 +27,14 @@ func NewOneTimeTokenService(
 	userRepo repositories.UserRepository,
 	tokenRepo repositories.AccessTokenRepository,
 	ottRepo repositories.OneTimeTokenRepository,
+	refreshRepo repositories.RefreshTokenRepository,
 ) *OneTimeTokenService {
 	return &OneTimeTokenService{
 		clientRepo:   clientRepo,
 		userRepo:     userRepo,
 		tokenRepo:    tokenRepo,
 		ottRepo:      ottRepo,
+		refreshRepo:  refreshRepo,
 	}
 }
 
@@ -210,6 +213,18 @@ func (s *OneTimeTokenService) Authenticate(ctx context.Context, authHeader strin
 	}
 	if err := s.tokenRepo.Save(ctx, at); err != nil {
 		return nil, apperrors.New(apperrors.ErrorServerError, "failed to save access token")
+	}
+
+	// 8. リフレッシュトークン保存
+	rt := &models.RefreshToken{
+		Value:    refreshToken,
+		ClientID: client.ID,
+		UserID:   user.ID,
+		Scope:    req.Scope,
+		Expires:  time.Now().Add(24 * time.Hour),
+	}
+	if err := s.refreshRepo.Save(ctx, rt); err != nil {
+		return nil, apperrors.New(apperrors.ErrorServerError, "failed to save refresh token")
 	}
 
 	return &models.AuthenticateResult{

@@ -11,6 +11,22 @@ type AccessToken struct {
 	Expires  time.Time // 有効期限
 }
 
+// 保存用リフレッシュトークン
+type RefreshToken struct {
+	Value    string
+	ClientID string
+	UserID   string
+	Scope    string
+	Expires  time.Time
+}
+
+// POST /auth/refreshtoken/refresh リクエスト
+type RefreshTokenRequest struct {
+	GrantType    string `json:"grant_type"`
+	RefreshToken string `json:"refresh_token"`
+	Scope        string `json:"scope"`
+}
+
 // /auth/token/verify のリクエスト
 type TokenVerifyRequest struct {
 	AccessToken       string `json:"access_token"`

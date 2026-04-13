@@ -102,6 +102,46 @@ func (c *AuthController) Authenticate(ctx *gin.Context) {
 	})
 }
 
+// POST /auth/refreshtoken/refresh
+func (c *AuthController) RefreshToken(ctx *gin.Context) {
+	var req models.RefreshTokenRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		ctx.JSON(http.StatusBadRequest, AuthenticateResponse{
+			Code:    string(apperrors.ErrorInvalidRequest),
+			Message: "invalid json format",
+		})
+		return
+	}
+
+	authHeader := ctx.GetHeader("Authorization")
+	result, err := c.service.RefreshToken(ctx.Request.Context(), authHeader, req)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			switch appErr.Code {
+			case apperrors.ErrorInvalidClient:
+				ctx.JSON(http.StatusUnauthorized, AuthenticateResponse{Code: string(appErr.Code), Message: appErr.Message})
+			case apperrors.ErrorInvalidRequest:
+				ctx.JSON(http.StatusBadRequest, AuthenticateResponse{Code: string(appErr.Code), Message: appErr.Message})
+			case apperrors.ErrorInvalidGrant:
+				ctx.JSON(http.StatusBadRequest, AuthenticateResponse{Code: string(appErr.Code), Message: appErr.Message})
+			default:
+				ctx.JSON(http.StatusInternalServerError, AuthenticateResponse{Code: string(appErr.Code), Message: appErr.Message})
+			}
+			return
+		}
+		ctx.JSON(http.StatusInternalServerError, AuthenticateResponse{Code: string(apperrors.ErrorServerError), Message: "internal error"})
+		return
+	}
+
+	ctx.JSON(http.StatusOK, AuthenticateResponse{
+		Code:         result.Code,
+		AccessToken:  result.AccessToken,
+		TokenType:    result.TokenType,
+		ExpiresIn:    result.ExpiresIn,
+		RefreshToken: result.RefreshToken,
+	})
+}
+
 // POST /auth/token/verify
 func (c *AuthController) TokenVerify(ctx *gin.Context) {
 	var req models.TokenVerifyRequest

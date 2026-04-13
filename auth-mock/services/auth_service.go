@@ -13,20 +13,23 @@ import (
 )
 
 type AuthService struct {
-	userRepo   repositories.UserRepository
-	clientRepo repositories.ClientRepository
-	tokenRepo  repositories.AccessTokenRepository
+	userRepo       repositories.UserRepository
+	clientRepo     repositories.ClientRepository
+	tokenRepo      repositories.AccessTokenRepository
+	refreshRepo    repositories.RefreshTokenRepository
 }
 
 func NewAuthService(
 	userRepo repositories.UserRepository,
 	clientRepo repositories.ClientRepository,
 	tokenRepo repositories.AccessTokenRepository,
+	refreshRepo repositories.RefreshTokenRepository,
 ) *AuthService {
 	return &AuthService{
-		userRepo:   userRepo,
-		clientRepo: clientRepo,
-		tokenRepo:  tokenRepo,
+		userRepo:       userRepo,
+		clientRepo:     clientRepo,
+		tokenRepo:      tokenRepo,
+		refreshRepo:    refreshRepo,
 	}
 }
 
@@ -135,6 +138,19 @@ func (s *AuthService) Authenticate(ctx context.Context, authHeader string, req m
 		}
 	}
 
+	if s.refreshRepo != nil {
+		rt := &models.RefreshToken{
+			Value:    refreshToken,
+			ClientID: client.ID,
+			UserID:   user.ID,
+			Scope:    req.Scope,
+			Expires:  time.Now().Add(24 * time.Hour),
+		}
+		if err := s.refreshRepo.Save(ctx, rt); err != nil {
+			return nil, apperrors.New(apperrors.ErrorServerError, "failed to store refresh token")
+		}
+	}
+
 	return &models.AuthenticateResult{
 		Code:         "success",
 		AccessToken:  accessToken,
@@ -234,6 +250,94 @@ func (s *AuthService) VerifyToken(
 	}
 
 	return res, nil
+}
+
+// POST /auth/refreshtoken/refresh
+func (s *AuthService) RefreshToken(ctx context.Context, authHeader string, req models.RefreshTokenRequest) (*models.AuthenticateResult, error) {
+	// 1. RP認証
+	clientID, clientSecret, err := parseBasicAuth(authHeader)
+	if err != nil {
+		return nil, apperrors.New(apperrors.ErrorInvalidClient, "client authentication failed")
+	}
+	client, err := s.clientRepo.FindByID(ctx, clientID)
+	if err != nil {
+		if errors.Is(err, repositories.ErrNotFound) {
+			return nil, apperrors.New(apperrors.ErrorInvalidClient, "client not found")
+		}
+		return nil, apperrors.New(apperrors.ErrorServerError, "failed to load client")
+	}
+	if client.Secret != clientSecret {
+		return nil, apperrors.New(apperrors.ErrorInvalidClient, "invalid client secret")
+	}
+
+	// 2. バリデーション
+	if req.GrantType != "refresh_token" {
+		return nil, apperrors.New(apperrors.ErrorInvalidRequest, "grant_type must be 'refresh_token'")
+	}
+	if req.RefreshToken == "" {
+		return nil, apperrors.New(apperrors.ErrorInvalidRequest, "refresh_token is required")
+	}
+	if req.Scope != "" && !strings.Contains(req.Scope, "openid") {
+		return nil, apperrors.New(apperrors.ErrorInvalidRequest, "scope must contain 'openid'")
+	}
+
+	// 3. リフレッシュトークン検証
+	rt, err := s.refreshRepo.Find(ctx, req.RefreshToken)
+	if err != nil {
+		if errors.Is(err, repositories.ErrNotFound) {
+			return nil, apperrors.New(apperrors.ErrorInvalidGrant, "invalid refresh_token")
+		}
+		return nil, apperrors.New(apperrors.ErrorServerError, "failed to load refresh token")
+	}
+	if time.Now().After(rt.Expires) {
+		return nil, apperrors.New(apperrors.ErrorInvalidGrant, "refresh_token expired")
+	}
+
+	// 4. 旧リフレッシュトークン削除
+	_ = s.refreshRepo.Delete(ctx, req.RefreshToken)
+
+	// 5. ユーザ取得
+	user, err := s.userRepo.FindByID(ctx, rt.UserID)
+	if err != nil {
+		return nil, apperrors.New(apperrors.ErrorServerError, "user not found")
+	}
+
+	// 6. 新トークン生成
+	scope := req.Scope
+	if scope == "" {
+		scope = rt.Scope
+	}
+
+	newAccessToken, _ := generateRandomToken(32)
+	newRefreshToken, _ := generateRandomToken(32)
+
+	if err := s.tokenRepo.Save(ctx, &models.AccessToken{
+		Value:    newAccessToken,
+		ClientID: client.ID,
+		UserID:   user.ID,
+		Scope:    scope,
+		Expires:  time.Now().Add(time.Hour),
+	}); err != nil {
+		return nil, apperrors.New(apperrors.ErrorServerError, "failed to save access token")
+	}
+
+	if err := s.refreshRepo.Save(ctx, &models.RefreshToken{
+		Value:    newRefreshToken,
+		ClientID: client.ID,
+		UserID:   user.ID,
+		Scope:    scope,
+		Expires:  time.Now().Add(24 * time.Hour),
+	}); err != nil {
+		return nil, apperrors.New(apperrors.ErrorServerError, "failed to save refresh token")
+	}
+
+	return &models.AuthenticateResult{
+		Code:         "success",
+		AccessToken:  newAccessToken,
+		TokenType:    "bearer",
+		ExpiresIn:    3600,
+		RefreshToken: newRefreshToken,
+	}, nil
 }
 
 // atScope: "openid profile email", reqScope: "openid userinfo"
